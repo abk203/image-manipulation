@@ -1,0 +1,10 @@
+com/imagetool/image/ops/FilterOperationsTest.class
+com/imagetool/image/ops/OperationContractTest.class
+com/imagetool/api/ApiIntegrationTest.class
+com/imagetool/security/JwtServiceTest.class
+com/imagetool/image/ops/ToneOperationsTest.class
+com/imagetool/image/ops/SupportClassesTest.class
+com/imagetool/image/ops/GeometryOperationsTest.class
+com/imagetool/image/service/ImageServiceTest.class
+com/imagetool/image/ops/ColorOperationsTest.class
+com/imagetool/image/ops/TestImages.class

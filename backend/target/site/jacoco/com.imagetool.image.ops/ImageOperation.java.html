@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImageOperation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">image-tool</a> &gt; <a href="index.source.html" class="el_package">com.imagetool.image.ops</a> &gt; <span class="el_source">ImageOperation.java</span></div><h1>ImageOperation.java</h1><pre class="source lang-java linenums">package com.imagetool.image.ops;
+
+import java.awt.image.BufferedImage;
+import java.util.List;
+
+/**
+ * A single image transformation. Implementations must not mutate the source image.
+ * New operations are added by implementing this interface and registering them (open/closed principle).
+ */
+public interface ImageOperation {
+
+    /** Stable machine name used by the API, e.g. &quot;blur&quot;. */
+    String name();
+
+    /** Human readable description shown in the UI. */
+    String description();
+
+    /** Category used to group operations in the UI. */
+    Category category();
+
+    default List&lt;ParamSpec&gt; params() {
+<span class="nc" id="L22">        return List.of();</span>
+    }
+
+    /** Whether output has the same width and height as input. Masking and split preview require this. */
+    default boolean preservesDimensions() {
+<span class="fc" id="L27">        return true;</span>
+    }
+
+    BufferedImage apply(BufferedImage source, OperationParams params);
+
+<span class="fc" id="L32">    enum Category { COLOR, FILTER, GEOMETRY, TONE, ANALYSIS }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

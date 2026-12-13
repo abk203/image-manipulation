@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImageMetadataItem.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">image-tool</a> &gt; <a href="index.source.html" class="el_package">com.imagetool.image.metadata</a> &gt; <span class="el_source">ImageMetadataItem.java</span></div><h1>ImageMetadataItem.java</h1><pre class="source lang-java linenums">package com.imagetool.image.metadata;
+
+import com.imagetool.image.model.ImageMetadata;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
+
+import java.time.Instant;
+
+/** DynamoDB row: partition key userId, sort key imageId, so a user's images are one Query away. */
+@DynamoDbBean
+<span class="fc" id="L12">public class ImageMetadataItem {</span>
+    private String userId;
+    private String imageId;
+    private String name;
+    private int width;
+    private int height;
+    private long sizeBytes;
+    private String storageKey;
+    private String parentId;
+    private String operation;
+    private String createdAt;
+
+    public static ImageMetadataItem from(ImageMetadata m) {
+<span class="fc" id="L25">        ImageMetadataItem i = new ImageMetadataItem();</span>
+<span class="fc" id="L26">        i.userId = m.userId();</span>
+<span class="fc" id="L27">        i.imageId = m.imageId();</span>
+<span class="fc" id="L28">        i.name = m.name();</span>
+<span class="fc" id="L29">        i.width = m.width();</span>
+<span class="fc" id="L30">        i.height = m.height();</span>
+<span class="fc" id="L31">        i.sizeBytes = m.sizeBytes();</span>
+<span class="fc" id="L32">        i.storageKey = m.storageKey();</span>
+<span class="fc" id="L33">        i.parentId = m.parentId();</span>
+<span class="fc" id="L34">        i.operation = m.operation();</span>
+<span class="fc" id="L35">        i.createdAt = m.createdAt().toString();</span>
+<span class="fc" id="L36">        return i;</span>
+    }
+
+    public ImageMetadata toModel() {
+<span class="fc" id="L40">        return new ImageMetadata(imageId, userId, name, width, height, sizeBytes, storageKey, parentId,</span>
+<span class="fc" id="L41">                operation, Instant.parse(createdAt));</span>
+    }
+
+    @DynamoDbPartitionKey
+<span class="fc" id="L45">    public String getUserId() { return userId; }</span>
+<span class="fc" id="L46">    public void setUserId(String v) { userId = v; }</span>
+    @DynamoDbSortKey
+<span class="fc" id="L48">    public String getImageId() { return imageId; }</span>
+<span class="fc" id="L49">    public void setImageId(String v) { imageId = v; }</span>
+<span class="fc" id="L50">    public String getName() { return name; }</span>
+<span class="fc" id="L51">    public void setName(String v) { name = v; }</span>
+<span class="fc" id="L52">    public int getWidth() { return width; }</span>
+<span class="fc" id="L53">    public void setWidth(int v) { width = v; }</span>
+<span class="fc" id="L54">    public int getHeight() { return height; }</span>
+<span class="fc" id="L55">    public void setHeight(int v) { height = v; }</span>
+<span class="fc" id="L56">    public long getSizeBytes() { return sizeBytes; }</span>
+<span class="fc" id="L57">    public void setSizeBytes(long v) { sizeBytes = v; }</span>
+<span class="fc" id="L58">    public String getStorageKey() { return storageKey; }</span>
+<span class="fc" id="L59">    public void setStorageKey(String v) { storageKey = v; }</span>
+<span class="fc" id="L60">    public String getParentId() { return parentId; }</span>
+<span class="nc" id="L61">    public void setParentId(String v) { parentId = v; }</span>
+<span class="fc" id="L62">    public String getOperation() { return operation; }</span>
+<span class="nc" id="L63">    public void setOperation(String v) { operation = v; }</span>
+<span class="fc" id="L64">    public String getCreatedAt() { return createdAt; }</span>
+<span class="fc" id="L65">    public void setCreatedAt(String v) { createdAt = v; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

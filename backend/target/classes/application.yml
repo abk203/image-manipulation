@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: image-tool
+  profiles:
+    # "local" keeps everything in memory. Run with SPRING_PROFILES_ACTIVE=aws to use S3 + DynamoDB.
+    default: local
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    # Override in any real deployment: export APP_JWT_SECRET=<at least 32 random bytes>
+    secret: ${APP_JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    expiration-minutes: 120
+  limits:
+    max-pixels: 40000000
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    bucket: ${APP_S3_BUCKET:image-tool-images}
+    images-table: ${APP_IMAGES_TABLE:image-tool-images}
+    users-table: ${APP_USERS_TABLE:image-tool-users}
+    endpoint: ${APP_AWS_ENDPOINT:}

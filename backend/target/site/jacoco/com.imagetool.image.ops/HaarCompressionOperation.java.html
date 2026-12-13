@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HaarCompressionOperation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">image-tool</a> &gt; <a href="index.source.html" class="el_package">com.imagetool.image.ops</a> &gt; <span class="el_source">HaarCompressionOperation.java</span></div><h1>HaarCompressionOperation.java</h1><pre class="source lang-java linenums">package com.imagetool.image.ops;
+
+import java.awt.image.BufferedImage;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Lossy compression using a 2D Haar wavelet transform. The image is padded to a power-of-two square,
+ * transformed per channel, the smallest &quot;percentage&quot; of distinct coefficient magnitudes is zeroed,
+ * and the result is inverse-transformed and cropped back.
+ */
+public class HaarCompressionOperation extends AbstractOperation {
+
+<span class="fc" id="L14">    public static final ParamSpec PERCENTAGE = new ParamSpec(&quot;percentage&quot;, &quot;Compression %&quot;, 0, 100, 1, 50);</span>
+<span class="fc" id="L15">    private static final double SQRT2 = Math.sqrt(2);</span>
+
+    public HaarCompressionOperation() {
+<span class="fc" id="L18">        super(&quot;compress&quot;, &quot;Wavelet compression (higher % = smaller, blockier)&quot;, Category.TONE, List.of(PERCENTAGE));</span>
+<span class="fc" id="L19">    }</span>
+
+    @Override
+    public BufferedImage apply(BufferedImage source, OperationParams params) {
+<span class="fc" id="L23">        double pct = params.get(PERCENTAGE);</span>
+<span class="fc" id="L24">        int w = source.getWidth(), h = source.getHeight();</span>
+<span class="fc" id="L25">        int n = 1;</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        while (n &lt; Math.max(w, h)) n &lt;&lt;= 1;</span>
+<span class="fc" id="L27">        int[] in = ImageUtils.pixels(source);</span>
+
+<span class="fc" id="L29">        double[][][] ch = new double[3][n][n];</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        for (int y = 0; y &lt; h; y++) {</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            for (int x = 0; x &lt; w; x++) {</span>
+<span class="fc" id="L32">                int p = in[y * w + x];</span>
+<span class="fc" id="L33">                ch[0][y][x] = ImageUtils.r(p);</span>
+<span class="fc" id="L34">                ch[1][y][x] = ImageUtils.g(p);</span>
+<span class="fc" id="L35">                ch[2][y][x] = ImageUtils.b(p);</span>
+            }
+        }
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        for (double[][] c : ch) forward(c, n);</span>
+<span class="fc" id="L39">        double threshold = threshold(ch, pct);</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (threshold &gt;= 0) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            for (double[][] c : ch) {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                for (double[] row : c) {</span>
+<span class="fc bfc" id="L43" title="All 4 branches covered.">                    for (int i = 0; i &lt; n; i++) if (Math.abs(row[i]) &lt;= threshold) row[i] = 0;</span>
+                }
+            }
+        }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (double[][] c : ch) inverse(c, n);</span>
+
+<span class="fc" id="L49">        int[] out = new int[w * h];</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (int y = 0; y &lt; h; y++) {</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            for (int x = 0; x &lt; w; x++) {</span>
+<span class="fc" id="L52">                out[y * w + x] = ImageUtils.argb(ImageUtils.a(in[y * w + x]),</span>
+<span class="fc" id="L53">                        ImageUtils.clamp(ch[0][y][x]), ImageUtils.clamp(ch[1][y][x]), ImageUtils.clamp(ch[2][y][x]));</span>
+            }
+        }
+<span class="fc" id="L56">        return ImageUtils.fromPixels(out, w, h);</span>
+    }
+
+    /** Returns the magnitude at or below which coefficients are dropped, or -1 for no compression. */
+    static double threshold(double[][][] channels, double pct) {
+<span class="fc" id="L61">      int total = 0;</span>
+<span class="fc bfc" id="L62" title="All 4 branches covered.">      for (double[][] c : channels) for (double[] row : c) total += row.length;</span>
+<span class="fc" id="L63">      double[] mags = new double[total];</span>
+<span class="fc" id="L64">      int k = 0;</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">      for (double[][] c : channels) {</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (double[] row : c) {</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">          for (double v : row) {</span>
+<span class="fc" id="L68">            double a = Math.abs(v);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            if (a &gt; 1e-9) mags[k++] = a;</span>
+          }
+        }
+      }
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">      if (k == 0) return -1;</span>
+<span class="fc" id="L74">      Arrays.sort(mags, 0, k);</span>
+
+<span class="fc" id="L76">      int distinct = 1;</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">      for (int i = 1; i &lt; k; i++) if (mags[i] != mags[i - 1]) distinct++;</span>
+<span class="fc" id="L78">      int target = (int) Math.floor(distinct * pct / 100.0);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">      if (target &lt;= 0) return -1;</span>
+
+<span class="fc" id="L81">      int seen = 1;</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">      if (target == 1) return mags[0];</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">      for (int i = 1; i &lt; k; i++) {</span>
+<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (mags[i] != mags[i - 1] &amp;&amp; ++seen == target) return mags[i];</span>
+      }
+<span class="nc" id="L86">      return mags[k - 1];</span>
+    }
+
+    static void forward(double[][] m, int n) {
+<span class="fc" id="L90">        double[] tmp = new double[n];</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        for (int c = n; c &gt; 1; c /= 2) {</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            for (int y = 0; y &lt; n; y++) step(m[y], c, tmp);</span>
+<span class="fc" id="L93">            double[] col = new double[n];</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            for (int x = 0; x &lt; n; x++) {</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">                for (int y = 0; y &lt; c; y++) col[y] = m[y][x];</span>
+<span class="fc" id="L96">                step(col, c, tmp);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                for (int y = 0; y &lt; c; y++) m[y][x] = col[y];</span>
+            }
+        }
+<span class="fc" id="L100">    }</span>
+
+    static void inverse(double[][] m, int n) {
+<span class="fc" id="L103">        double[] tmp = new double[n];</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        for (int c = 2; c &lt;= n; c *= 2) {</span>
+<span class="fc" id="L105">            double[] col = new double[n];</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            for (int x = 0; x &lt; n; x++) {</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                for (int y = 0; y &lt; c; y++) col[y] = m[y][x];</span>
+<span class="fc" id="L108">                unstep(col, c, tmp);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                for (int y = 0; y &lt; c; y++) m[y][x] = col[y];</span>
+            }
+<span class="fc bfc" id="L111" title="All 2 branches covered.">            for (int y = 0; y &lt; n; y++) unstep(m[y], c, tmp);</span>
+        }
+<span class="fc" id="L113">    }</span>
+
+    private static void step(double[] a, int len, double[] tmp) {
+<span class="fc" id="L116">        int half = len / 2;</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        for (int i = 0; i &lt; half; i++) {</span>
+<span class="fc" id="L118">            tmp[i] = (a[2 * i] + a[2 * i + 1]) / SQRT2;</span>
+<span class="fc" id="L119">            tmp[half + i] = (a[2 * i] - a[2 * i + 1]) / SQRT2;</span>
+        }
+<span class="fc" id="L121">        System.arraycopy(tmp, 0, a, 0, len);</span>
+<span class="fc" id="L122">    }</span>
+
+    private static void unstep(double[] a, int len, double[] tmp) {
+<span class="fc" id="L125">        int half = len / 2;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        for (int i = 0; i &lt; half; i++) {</span>
+<span class="fc" id="L127">            double avg = a[i], diff = a[half + i];</span>
+<span class="fc" id="L128">            tmp[2 * i] = (avg + diff) / SQRT2;</span>
+<span class="fc" id="L129">            tmp[2 * i + 1] = (avg - diff) / SQRT2;</span>
+        }
+<span class="fc" id="L131">        System.arraycopy(tmp, 0, a, 0, len);</span>
+<span class="fc" id="L132">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

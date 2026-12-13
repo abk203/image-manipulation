@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DitherOperation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">image-tool</a> &gt; <a href="index.source.html" class="el_package">com.imagetool.image.ops</a> &gt; <span class="el_source">DitherOperation.java</span></div><h1>DitherOperation.java</h1><pre class="source lang-java linenums">package com.imagetool.image.ops;
+
+import java.awt.image.BufferedImage;
+import java.util.List;
+
+/** Floyd–Steinberg error-diffusion dithering to pure black and white. */
+public class DitherOperation extends AbstractOperation {
+
+    public DitherOperation() {
+<span class="fc" id="L10">        super(&quot;dither&quot;, &quot;Black-and-white dithering (Floyd–Steinberg)&quot;, Category.TONE, List.of());</span>
+<span class="fc" id="L11">    }</span>
+
+    @Override
+    public BufferedImage apply(BufferedImage source, OperationParams params) {
+<span class="fc" id="L15">        int w = source.getWidth(), h = source.getHeight();</span>
+<span class="fc" id="L16">        int[] in = ImageUtils.pixels(source);</span>
+<span class="fc" id="L17">        double[] lum = new double[in.length];</span>
+<span class="fc bfc" id="L18" title="All 2 branches covered.">        for (int i = 0; i &lt; in.length; i++) lum[i] = ImageUtils.luma(in[i]);</span>
+<span class="fc" id="L19">        int[] out = new int[in.length];</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        for (int y = 0; y &lt; h; y++) {</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">            for (int x = 0; x &lt; w; x++) {</span>
+<span class="fc" id="L22">                int i = y * w + x;</span>
+<span class="fc" id="L23">                double old = lum[i];</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">                int nv = old &lt; 128 ? 0 : 255;</span>
+<span class="fc" id="L25">                double err = old - nv;</span>
+<span class="fc" id="L26">                out[i] = ImageUtils.argb(ImageUtils.a(in[i]), nv, nv, nv);</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">                if (x + 1 &lt; w) lum[i + 1] += err * 7 / 16;</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">                if (y + 1 &lt; h) {</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">                    if (x &gt; 0) lum[i + w - 1] += err * 3 / 16;</span>
+<span class="fc" id="L30">                    lum[i + w] += err * 5 / 16;</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">                    if (x + 1 &lt; w) lum[i + w + 1] += err * 1 / 16;</span>
+                }
+            }
+        }
+<span class="fc" id="L35">        return ImageUtils.fromPixels(out, w, h);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

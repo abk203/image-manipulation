@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ScaleOperation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">image-tool</a> &gt; <a href="index.source.html" class="el_package">com.imagetool.image.ops</a> &gt; <span class="el_source">ScaleOperation.java</span></div><h1>ScaleOperation.java</h1><pre class="source lang-java linenums">package com.imagetool.image.ops;
+
+import java.awt.image.BufferedImage;
+import java.util.List;
+
+/** Resizes with bilinear interpolation. */
+public class ScaleOperation extends AbstractOperation {
+
+<span class="fc" id="L9">    public static final ParamSpec FACTOR = new ParamSpec(&quot;factor&quot;, &quot;Scale factor&quot;, 0.05, 4, 0.05, 0.5);</span>
+    static final int MAX_DIMENSION = 8000;
+
+    public ScaleOperation() {
+<span class="fc" id="L13">        super(&quot;scale&quot;, &quot;Resize the image proportionally&quot;, Category.GEOMETRY, List.of(FACTOR));</span>
+<span class="fc" id="L14">    }</span>
+
+    @Override
+    public boolean preservesDimensions() {
+<span class="fc" id="L18">        return false;</span>
+    }
+
+    @Override
+    public BufferedImage apply(BufferedImage source, OperationParams params) {
+<span class="fc" id="L23">        double f = params.get(FACTOR);</span>
+<span class="fc" id="L24">        int sw = source.getWidth(), sh = source.getHeight();</span>
+<span class="fc" id="L25">        int w = Math.max(1, (int) Math.round(sw * f));</span>
+<span class="fc" id="L26">        int h = Math.max(1, (int) Math.round(sh * f));</span>
+<span class="pc bpc" id="L27" title="2 of 4 branches missed.">        if (w &gt; MAX_DIMENSION || h &gt; MAX_DIMENSION) {</span>
+<span class="nc" id="L28">            throw new IllegalArgumentException(&quot;Scaled image would exceed &quot; + MAX_DIMENSION + &quot;px&quot;);</span>
+        }
+<span class="fc" id="L30">        int[] in = ImageUtils.pixels(source);</span>
+<span class="fc" id="L31">        int[] out = new int[w * h];</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        for (int y = 0; y &lt; h; y++) {</span>
+<span class="fc" id="L33">            double fy = Math.max(0, (y + 0.5) * sh / h - 0.5);</span>
+<span class="fc" id="L34">            int y0 = (int) fy, y1 = Math.min(sh - 1, y0 + 1);</span>
+<span class="fc" id="L35">            double dy = fy - y0;</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">            for (int x = 0; x &lt; w; x++) {</span>
+<span class="fc" id="L37">                double fx = Math.max(0, (x + 0.5) * sw / w - 0.5);</span>
+<span class="fc" id="L38">                int x0 = (int) fx, x1 = Math.min(sw - 1, x0 + 1);</span>
+<span class="fc" id="L39">                double dx = fx - x0;</span>
+<span class="fc" id="L40">                int p00 = in[y0 * sw + x0], p10 = in[y0 * sw + x1];</span>
+<span class="fc" id="L41">                int p01 = in[y1 * sw + x0], p11 = in[y1 * sw + x1];</span>
+<span class="fc" id="L42">                out[y * w + x] = ImageUtils.argb(</span>
+<span class="fc" id="L43">                        lerp2(ImageUtils.a(p00), ImageUtils.a(p10), ImageUtils.a(p01), ImageUtils.a(p11), dx, dy),</span>
+<span class="fc" id="L44">                        lerp2(ImageUtils.r(p00), ImageUtils.r(p10), ImageUtils.r(p01), ImageUtils.r(p11), dx, dy),</span>
+<span class="fc" id="L45">                        lerp2(ImageUtils.g(p00), ImageUtils.g(p10), ImageUtils.g(p01), ImageUtils.g(p11), dx, dy),</span>
+<span class="fc" id="L46">                        lerp2(ImageUtils.b(p00), ImageUtils.b(p10), ImageUtils.b(p01), ImageUtils.b(p11), dx, dy));</span>
+            }
+        }
+<span class="fc" id="L49">        return ImageUtils.fromPixels(out, w, h);</span>
+    }
+
+    private static int lerp2(int c00, int c10, int c01, int c11, double dx, double dy) {
+<span class="fc" id="L53">        double top = c00 + (c10 - c00) * dx;</span>
+<span class="fc" id="L54">        double bottom = c01 + (c11 - c01) * dx;</span>
+<span class="fc" id="L55">        return ImageUtils.clamp(top + (bottom - top) * dy);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

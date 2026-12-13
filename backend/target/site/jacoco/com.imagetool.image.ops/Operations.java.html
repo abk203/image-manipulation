@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Operations.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">image-tool</a> &gt; <a href="index.source.html" class="el_package">com.imagetool.image.ops</a> &gt; <span class="el_source">Operations.java</span></div><h1>Operations.java</h1><pre class="source lang-java linenums">package com.imagetool.image.ops;
+
+import com.imagetool.image.ops.ImageOperation.Category;
+
+import java.util.List;
+
+import static com.imagetool.image.ops.ImageUtils.*;
+
+/** Factory for the built-in operation set. */
+public final class Operations {
+
+<span class="fc" id="L12">    public static final ParamSpec BRIGHTNESS = new ParamSpec(&quot;amount&quot;, &quot;Amount&quot;, -255, 255, 1, 40);</span>
+<span class="fc" id="L13">    public static final ParamSpec CONTRAST = new ParamSpec(&quot;factor&quot;, &quot;Contrast&quot;, 0, 3, 0.05, 1.3);</span>
+<span class="fc" id="L14">    public static final ParamSpec THRESHOLD = new ParamSpec(&quot;level&quot;, &quot;Level&quot;, 0, 255, 1, 128);</span>
+<span class="fc" id="L15">    public static final ParamSpec POSTERIZE = new ParamSpec(&quot;levels&quot;, &quot;Colours per channel&quot;, 2, 16, 1, 4);</span>
+
+    private Operations() {}
+
+    public static List&lt;ImageOperation&gt; all() {
+<span class="fc" id="L20">        return List.of(</span>
+                // Colour components
+<span class="fc" id="L22">                channel(&quot;red-component&quot;, &quot;Show only the red channel as greyscale&quot;, 0),</span>
+<span class="fc" id="L23">                channel(&quot;green-component&quot;, &quot;Show only the green channel as greyscale&quot;, 1),</span>
+<span class="fc" id="L24">                channel(&quot;blue-component&quot;, &quot;Show only the blue channel as greyscale&quot;, 2),</span>
+<span class="fc" id="L25">                new PixelOperation(&quot;value-component&quot;, &quot;Greyscale using max(R, G, B)&quot;, Category.COLOR, List.of(),</span>
+<span class="fc" id="L26">                        (p, x) -&gt; grey(p, Math.max(r(p), Math.max(g(p), b(p))))),</span>
+<span class="fc" id="L27">                new PixelOperation(&quot;intensity-component&quot;, &quot;Greyscale using the average of R, G, B&quot;, Category.COLOR, List.of(),</span>
+<span class="fc" id="L28">                        (p, x) -&gt; grey(p, (r(p) + g(p) + b(p)) / 3.0)),</span>
+                new ColorMatrixOperation(&quot;luma-component&quot;, &quot;Perceptual greyscale (Rec. 709 luma)&quot;, new double[][] {
+                        {0.2126, 0.7152, 0.0722}, {0.2126, 0.7152, 0.0722}, {0.2126, 0.7152, 0.0722}}),
+                new ColorMatrixOperation(&quot;sepia&quot;, &quot;Warm vintage tone&quot;, new double[][] {
+                        {0.393, 0.769, 0.189}, {0.349, 0.686, 0.168}, {0.272, 0.534, 0.131}}),
+<span class="fc" id="L33">                new PixelOperation(&quot;invert&quot;, &quot;Photographic negative&quot;, Category.COLOR, List.of(),</span>
+<span class="fc" id="L34">                        (p, x) -&gt; argb(a(p), 255 - r(p), 255 - g(p), 255 - b(p))),</span>
+                new ColorCorrectOperation(),
+
+                // Tone
+<span class="fc" id="L38">                new PixelOperation(&quot;brightness&quot;, &quot;Brighten or darken&quot;, Category.TONE, List.of(BRIGHTNESS), (p, x) -&gt; {</span>
+<span class="fc" id="L39">                    int d = x.getInt(BRIGHTNESS);</span>
+<span class="fc" id="L40">                    return argb(a(p), r(p) + d, g(p) + d, b(p) + d);</span>
+                }),
+<span class="fc" id="L42">                new PixelOperation(&quot;contrast&quot;, &quot;Increase or reduce contrast around mid-grey&quot;, Category.TONE, List.of(CONTRAST), (p, x) -&gt; {</span>
+<span class="fc" id="L43">                    double f = x.get(CONTRAST);</span>
+<span class="fc" id="L44">                    return argb(a(p), clamp((r(p) - 128) * f + 128), clamp((g(p) - 128) * f + 128), clamp((b(p) - 128) * f + 128));</span>
+                }),
+<span class="fc" id="L46">                new PixelOperation(&quot;threshold&quot;, &quot;Pure black and white at a cut-off&quot;, Category.TONE, List.of(THRESHOLD), (p, x) -&gt; {</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                    int v = Math.round(luma(p)) &gt;= x.get(THRESHOLD) ? 255 : 0;</span>
+<span class="fc" id="L48">                    return argb(a(p), v, v, v);</span>
+                }),
+<span class="fc" id="L50">                new PixelOperation(&quot;posterize&quot;, &quot;Reduce the number of colour levels&quot;, Category.TONE, List.of(POSTERIZE), (p, x) -&gt; {</span>
+<span class="fc" id="L51">                    int n = x.getInt(POSTERIZE);</span>
+<span class="fc" id="L52">                    return argb(a(p), quantize(r(p), n), quantize(g(p), n), quantize(b(p), n));</span>
+                }),
+                new LevelsAdjustOperation(),
+                new DitherOperation(),
+                new HaarCompressionOperation(),
+
+                // Filters
+                new ConvolutionOperation(&quot;blur&quot;, &quot;Gaussian blur&quot;, new double[][] {
+                        {1 / 16.0, 1 / 8.0, 1 / 16.0}, {1 / 8.0, 1 / 4.0, 1 / 8.0}, {1 / 16.0, 1 / 8.0, 1 / 16.0}}),
+                new ConvolutionOperation(&quot;sharpen&quot;, &quot;Sharpen detail&quot;, new double[][] {
+                        {-1 / 8.0, -1 / 8.0, -1 / 8.0, -1 / 8.0, -1 / 8.0},
+                        {-1 / 8.0, 1 / 4.0, 1 / 4.0, 1 / 4.0, -1 / 8.0},
+                        {-1 / 8.0, 1 / 4.0, 1.0, 1 / 4.0, -1 / 8.0},
+                        {-1 / 8.0, 1 / 4.0, 1 / 4.0, 1 / 4.0, -1 / 8.0},
+                        {-1 / 8.0, -1 / 8.0, -1 / 8.0, -1 / 8.0, -1 / 8.0}}),
+                new ConvolutionOperation(&quot;emboss&quot;, &quot;Raised relief effect&quot;, new double[][] {
+                        {-2, -1, 0}, {-1, 1, 1}, {0, 1, 2}}),
+                new SobelEdgeOperation(),
+
+                // Geometry
+                new FlipOperation(FlipOperation.Axis.HORIZONTAL),
+                new FlipOperation(FlipOperation.Axis.VERTICAL),
+                new RotateOperation(),
+                new ScaleOperation(),
+                new CropOperation(),
+
+                // Analysis
+                new HistogramOperation());
+    }
+
+    private static ImageOperation channel(String name, String desc, int index) {
+<span class="fc" id="L83">        return new PixelOperation(name, desc, Category.COLOR, List.of(),</span>
+<span class="fc bfc" id="L84" title="All 4 branches covered.">                (p, x) -&gt; grey(p, index == 0 ? r(p) : index == 1 ? g(p) : b(p)));</span>
+    }
+
+    private static int grey(int p, double v) {
+<span class="fc" id="L88">        int c = clamp(v);</span>
+<span class="fc" id="L89">        return argb(a(p), c, c, c);</span>
+    }
+
+    static int quantize(int v, int levels) {
+<span class="fc" id="L93">        double step = 255.0 / (levels - 1);</span>
+<span class="fc" id="L94">        return clamp(Math.round(v / step) * step);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
